@@ -1,14 +1,24 @@
 const Razorpay = require('razorpay');
 
-// Initialize Razorpay instance
-const razorpay = new Razorpay({
-  key_id: process.env.RAZORPAY_KEY_ID,
-  key_secret: process.env.RAZORPAY_KEY_SECRET
-});
+// Initialize Razorpay instance only if credentials are provided
+let razorpay = null;
+
+if (process.env.RAZORPAY_KEY_ID && process.env.RAZORPAY_KEY_SECRET) {
+  razorpay = new Razorpay({
+    key_id: process.env.RAZORPAY_KEY_ID,
+    key_secret: process.env.RAZORPAY_KEY_SECRET
+  });
+} else {
+  console.warn('Razorpay credentials not found. Payment functionality will be disabled.');
+}
 
 // Create order for payment
 const createOrder = async (amount, currency = 'INR', receipt = null) => {
   try {
+    if (!razorpay) {
+      throw new Error('Razorpay not configured. Please set RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET environment variables.');
+    }
+    
     const options = {
       amount: amount * 100, // amount in smallest currency unit (paise)
       currency: currency,
@@ -37,6 +47,10 @@ const verifyPayment = (orderId, paymentId, signature) => {
 // Capture payment
 const capturePayment = async (paymentId, amount, currency = 'INR') => {
   try {
+    if (!razorpay) {
+      throw new Error('Razorpay not configured. Please set RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET environment variables.');
+    }
+    
     const payment = await razorpay.payments.capture(paymentId, amount * 100, currency);
     return payment;
   } catch (error) {
@@ -47,6 +61,10 @@ const capturePayment = async (paymentId, amount, currency = 'INR') => {
 // Get payment details
 const getPayment = async (paymentId) => {
   try {
+    if (!razorpay) {
+      throw new Error('Razorpay not configured. Please set RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET environment variables.');
+    }
+    
     const payment = await razorpay.payments.fetch(paymentId);
     return payment;
   } catch (error) {
@@ -57,6 +75,10 @@ const getPayment = async (paymentId) => {
 // Refund payment
 const refundPayment = async (paymentId, amount = null, notes = {}) => {
   try {
+    if (!razorpay) {
+      throw new Error('Razorpay not configured. Please set RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET environment variables.');
+    }
+    
     const refundOptions = {
       notes: notes
     };
